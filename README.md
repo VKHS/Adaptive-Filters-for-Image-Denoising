@@ -1,6 +1,5 @@
 # Adaptive Filters for Image Denoising
 
-[![Hardware smoke and synthesis](https://github.com/VKHS/Adaptive-Filters-for-Image-Denoising/actions/workflows/hardware.yml/badge.svg)](https://github.com/VKHS/Adaptive-Filters-for-Image-Denoising/actions/workflows/hardware.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0000--0003--4870--2768-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0000-0003-4870-2768)
 
@@ -9,7 +8,7 @@
 One LMS adaptive noise canceller, six ways of wiring it, carried from one-dimensional signals to images. Every
 configuration is implemented in **Python** and **MATLAB**, explained with its block diagram and theory, scored
 on a test image under eleven kinds of corruption, shown on a real-world application, and mapped to
-**fixed-point Verilog**.
+hardware in the companion repository [Architectures for Adaptive Filters for Image Denoising](https://github.com/VKHS/Architectures-for-Adaptive-Filters-for-Image-Denoising).
 
 <p align="center"><img src="figures/overview/fig_hero.png" width="100%"></p>
 
@@ -27,7 +26,7 @@ alone, and then all of them together.
 [watching it learn](#watching-it-learn) ·
 [the corruptions](#the-corruptions) ·
 [all at once](#all-corruptions-at-once) ·
-[hardware](#hardware-architecture-and-verilog-implementations) ·
+[hardware](#hardware) ·
 [layout](#repository-layout) ·
 [running it](#running-it) ·
 [citation](#citation) ·
@@ -320,37 +319,14 @@ non-adaptive filter reaches 22.42 dB.
 
 <img src="figures/results/fig_cascade.png" width="900">
 
-## Hardware architecture and Verilog implementations
+## Hardware
 
-The [fixed-point hardware subsystem](hardware/README.md) maps the six configurations to synthesizable
-Verilog-2005 processing cores and the image-stream components around them. Five share a resource-reused serial
-LMS engine; the scalar bias estimator has its own datapath.
-
-![Shared fixed-point LMS processing architecture](hardware/figures/shared_lms.svg)
-
-| A | B | C | D | E | F |
-|---|---|---|---|---|---|
-| [Notch RTL](hardware/docs/A_notch.md) | [Bias RTL](hardware/docs/B_bias.md) | [Delayed FIR RTL](hardware/docs/C_periodic.md) | [Self-tuning RTL](hardware/docs/D_self_tuning.md) | [Enhancer RTL](hardware/docs/E_line_enhancer.md) | [Reference RTL](hardware/docs/F_reference.md) |
-
-[RTL source files](hardware/rtl/) · [Six scenario testbenches](hardware/tb/) · [Fixed-point golden model](hardware/model/fixed_model.py) · [Smoke-test guide](hardware/docs/verification.md) · [Integration and memory planning](hardware/docs/integration.md)
-
-```bash
-python3 hardware/model/fixed_model.py      # integer golden model: 938 transactions
-bash hardware/run_smoke.sh                 # Icarus Verilog testbenches
-bash hardware/run_synth.sh                 # Yosys synthesis checks
-```
-
-Arithmetic is Q12 in 16-bit words with power-of-two steps. GitHub Actions runs every testbench and the
-synthesis checks on each change to `hardware/` (badge above).
-
-[`hardware/impl`](hardware/impl/README.md) takes the six cores from simulation to devices, as RTL and as HLS C++:
-each core becomes a built-in self-test design that replays its golden transactions from on-chip ROM and checks
-every output, synthesized for a Lattice ECP5 (ULX3S board), simulated at gate level, and placed, routed and packed
-into the bitstreams of [`hardware/impl/ecp5/bitstreams`](hardware/impl/ecp5/bitstreams) (25 MHz constraint met by
-every core); the same designs come with the Vivado and Vitis HLS flows for an AMD Versal VE2302. Results:
-[`hardware/impl/RESULTS.md`](hardware/impl/RESULTS.md).
-
-<img src="hardware/figures/impl/flows.png" width="900">
+The hardware of the six scenarios is in the companion repository
+[Architectures for Adaptive Filters for Image Denoising](https://github.com/VKHS/Architectures-for-Adaptive-Filters-for-Image-Denoising): the streaming architectures of every scenario
+in Verilog, in HLS C++ and as bit-exact ONNX models, and, in its folder [`hardware/`](https://github.com/VKHS/Architectures-for-Adaptive-Filters-for-Image-Denoising/tree/main/hardware), the six fixed-point
+transaction-level cores that map these configurations one to one (one serial LMS engine for A, C, D, E and F, a
+sign-error bias estimator for B), with their testbenches, golden vectors and integer model, their built-in
+self-test designs, the ECP5 bitstreams of a ULX3S board and the Versal RTL and HLS flows.
 
 ## Repository layout
 
@@ -374,8 +350,6 @@ matlab/                      the same algorithms, base MATLAB only (no toolboxes
   run_benchmark.m            every scenario x every noise -> results/benchmark_matlab.csv
   demo_scenarios.m           one figure per scenario + the cascade -> results/matlab_figures/
   demo_examples.m            the six application examples -> results/matlab_figures/
-hardware/                    fixed-point Verilog cores, testbenches, golden model, docs
-hardware/impl/               BIST designs, ECP5 bitstreams, Versal RTL and HLS flows, records
 docs/                        theory, scenario pages, application examples, worked examples, protocol
 figures/overview/            hero figure and the 1-D view
 figures/examples/            application examples

@@ -4,9 +4,3 @@ __pycache__/
 results/cache/
 results/matlab_figures/
 results/extended_examples/
-build/
-*.vcd
-.Xil/
-vivado*.jou
-vivado*.log
-vitis_hls.log

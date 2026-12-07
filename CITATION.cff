@@ -6,8 +6,9 @@ abstract: >-
   The LMS adaptive noise canceller in its six classic configurations (adaptive notch,
   bias canceller, canceller without a reference, self-tuning filter, adaptive line
   enhancer and reference-sensor canceller), carried from one-dimensional signals to
-  images. Python and MATLAB implementations, a benchmark over eleven corruption models,
-  application examples, and fixed-point Verilog cores with testbenches.
+  images. Python and MATLAB implementations, a benchmark over eleven corruption models and
+  application examples. The hardware is in the companion repository Architectures for
+  Adaptive Filters for Image Denoising.
 authors:
   - family-names: "Khalili Sadaghiani"
     given-names: "Abdolvahab"
@@ -25,4 +26,3 @@ keywords:
   - adaptive notch filter
   - adaptive line enhancer
   - blind-spot prediction
-  - fixed-point Verilog
