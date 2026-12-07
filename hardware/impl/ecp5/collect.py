@@ -1,7 +1,8 @@
 """The manifest of the ECP5 bitstreams: per case the utilisation and the maximum frequency nextpnr reports, the
-SHA-256 of the bitstream, of the routed configuration and of the synthesis checkpoint it was built from (which must
-equal the SHA-256 hardware/impl/flow_cpu.py recorded when it wrote and simulated that checkpoint), and the round
-trip of the bitstream: ecpunpack, then ecppack again, must give back the same bitstream, byte for byte.
+SHA-256 of the bitstream, of the routed configuration (uncompressed; the repository keeps it gzip-compressed) and
+of the synthesis checkpoint it was built from (which must equal the SHA-256 hardware/impl/flow_cpu.py recorded when it
+wrote and simulated that checkpoint), and the round trip of the bitstream: ecpunpack, then ecppack again, must give
+back the same bitstream, byte for byte.
 
     python hardware/impl/ecp5/collect.py <folder of pnr.sh outputs> [tools.json]     # writes <folder>/manifest.json
 """
@@ -37,7 +38,8 @@ def main(argv):
                 for k, v in r.get("fmax", {}).items()}
         rt = folder / f"{n}.roundtrip"
         rows.append(dict(
-            name=n, case_id=i + 1, led_case=(i + 1) % 16, bitstream=f"{n}.bit",
+            name=n, case_id=i + 1, led_case=(i + 1) % 16, bitstream=f"{n}.bit", routed_config=f"{n}.config.gz",
+            report=f"{n}.report.json", nextpnr_log=f"{n}.nextpnr.log.gz",
             bitstream_bytes=(folder / f"{n}.bit").stat().st_size, bitstream_sha256=sha(folder / f"{n}.bit"),
             routed_config_sha256=sha(folder / f"{n}.config"), checkpoint=f"hardware/impl/ecp5/netlists/{n}.json.gz",
             checkpoint_sha256=sha(IMPL / "ecp5" / "netlists" / f"{n}.json.gz"),
