@@ -12,9 +12,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 IMPL = REPO / "hardware" / "impl"
 REC = IMPL / "records"
-CONFIG = {"A": "2 taps (cos, sin), mu = 2^-3", "B": "bias estimator, step 2^-6", "C": "4 taps, delay 2, mu = 2^-3",
-          "D": "5 x 5 window, 24 taps, start weight 170, mu = 2^-5", "E": "9 x 9 window, 5 x 5 hole, 56 taps, mu = 2^-5",
-          "F": "1 tap, mu = 2^-3"}
+CONFIG = {"A": "2 taps (cos, sin), mu = 2^-3", "B": "bias estimator, step 2^-6",
+          "C": "4 taps, delay 2, mu = 2^-3", "D": "5 x 5 window, 24 taps, start weight 170, mu = 2^-5",
+          "E": "9 x 9 window, 5 x 5 hole, 56 taps, mu = 2^-5", "F": "1 tap, mu = 2^-3"}
 
 
 def load(p):
@@ -55,8 +55,9 @@ def main():
            f"- HLS C simulation: {hls.get('compiler', '-')}"]
     if man.get("tools"):
         t = man["tools"]
-        md += [f"- place and route, bitstreams (GitHub Actions, {t.get('runner', '-')}): {t.get('nextpnr_ecp5', '-')}; "
-               f"{t.get('ecppack', '-')}; {t.get('oss_cad_suite', '-')}"]
+        npr = t.get("nextpnr_ecp5", "-").replace('"', "")
+        md += [f"- place and route, bitstreams ({t.get('runner', '-')}): {npr}; {t.get('ecppack', '-')}; "
+               f"{t.get('oss_cad_suite', '-')}"]
     md += [""]
 
     rows = []
@@ -140,9 +141,10 @@ def main():
             md += [f"{k.upper()} flow:", "", table(["case", "WNS (ns)", "WHS (ns)", "timing met", "LUT", "FF", "DSP",
                                                     "PDI SHA-256"], rows), ""]
     else:
-        md += ["The Vivado and Vitis HLS builds have not been run for this page: `bash hardware/impl/versal/run.sh "
-               "all` on a machine with Vivado and Vitis HLS, then `python hardware/impl/versal/collect.py` and "
-               "`python hardware/impl/report.py`, add them (records/versal_rtl.json, records/versal_hls.json).", ""]
+        md += ["The Vivado and Vitis HLS builds have not been run yet. On a machine with both tools, "
+               "`bash hardware/impl/versal/run.sh all` builds every case, `python hardware/impl/versal/collect.py` "
+               "writes records/versal_rtl.json and records/versal_hls.json, and `python hardware/impl/report.py` "
+               "adds their tables here.", ""]
     (IMPL / "RESULTS.md").write_text("\n".join(md))
     print("wrote", (IMPL / "RESULTS.md").relative_to(REPO))
     return 0

@@ -341,8 +341,16 @@ bash hardware/run_synth.sh                 # Yosys synthesis checks
 ```
 
 Arithmetic is Q12 in 16-bit words with power-of-two steps. GitHub Actions runs every testbench and the
-synthesis checks on each change to `hardware/` (badge above). Place-and-route results for a specific FPGA are
-not part of this layer.
+synthesis checks on each change to `hardware/` (badge above).
+
+[`hardware/impl`](hardware/impl/README.md) takes the six cores from simulation to devices, as RTL and as HLS C++:
+each core becomes a built-in self-test design that replays its golden transactions from on-chip ROM and checks
+every output, synthesized for a Lattice ECP5 (ULX3S board), simulated at gate level, and placed, routed and packed
+into the bitstreams of [`hardware/impl/ecp5/bitstreams`](hardware/impl/ecp5/bitstreams) (25 MHz constraint met by
+every core); the same designs come with the Vivado and Vitis HLS flows for an AMD Versal VE2302. Results:
+[`hardware/impl/RESULTS.md`](hardware/impl/RESULTS.md).
+
+<img src="hardware/figures/impl/flows.png" width="900">
 
 ## Repository layout
 
@@ -367,6 +375,7 @@ matlab/                      the same algorithms, base MATLAB only (no toolboxes
   demo_scenarios.m           one figure per scenario + the cascade -> results/matlab_figures/
   demo_examples.m            the six application examples -> results/matlab_figures/
 hardware/                    fixed-point Verilog cores, testbenches, golden model, docs
+hardware/impl/               BIST designs, ECP5 bitstreams, Versal RTL and HLS flows, records
 docs/                        theory, scenario pages, application examples, worked examples, protocol
 figures/overview/            hero figure and the 1-D view
 figures/examples/            application examples

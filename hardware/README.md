@@ -1,8 +1,8 @@
 # Fixed-point Verilog adaptive image-filtering architecture
 
-[Project overview](../README.md) · [Software implementation atlas](../docs/implementation_atlas.md) · [Integration](docs/integration.md) · [Verification](docs/verification.md)
+[Project overview](../README.md) · [Software implementation atlas](../docs/implementation_atlas.md) · [Integration](docs/integration.md) · [Verification](docs/verification.md) · [Implementation flows](impl/README.md)
 
-This hardware layer implements the six adaptive configurations as synthesizable, vendor-neutral Verilog-2005 processing cores. It is deliberately a **transaction-level fixed-point RTL architecture**, not a claim of completed FPGA placement, sensor integration or software bit equivalence. A common serial LMS engine serves A, C, D, E and F; B uses a dedicated constant-reference sign-error estimator. The original Python/MATLAB experiments remain unchanged.
+This hardware layer implements the six adaptive configurations as synthesizable, vendor-neutral Verilog-2005 processing cores. It is deliberately a **transaction-level fixed-point RTL architecture**, not a claim of sensor integration or software bit equivalence; [section 5](#5-implementation-bist-designs-ecp5-bitstreams-versal-rtl-and-hls-flows) takes the cores to an ECP5 board and to a Versal VE2302. A common serial LMS engine serves A, C, D, E and F; B uses a dedicated constant-reference sign-error estimator. The original Python/MATLAB experiments remain unchanged.
 
 ![Shared datapath and controller](figures/shared_lms.svg)
 
@@ -73,4 +73,23 @@ Run only scenario C with `bash hardware/run_smoke.sh c`. The runner compiles all
 
 [Golden vector format](vectors/README.md) · [Reference-model smoke record](results/reference_smoke.json) · [Verification details](docs/verification.md)
 
-**Evidence status:** all six integer-reference stimulus streams (938 transactions) and their scenario-specific convergence assertions were executed when this hardware layer was created. The HDL simulation and Yosys checks are separately runnable; see the GitHub Actions results for actual RTL execution status. No FPGA timing, area, power, board measurements or camera PSNR are claimed by this hardware layer.
+**Evidence status:** all six integer-reference stimulus streams (938 transactions) and their scenario-specific convergence assertions were executed when this hardware layer was created. The HDL simulation and Yosys checks are separately runnable; see the GitHub Actions results for actual RTL execution status. Section 5 adds the ECP5 synthesis, gate-level simulation, place-and-route timing and bitstreams of the six cores; power, board measurements and camera PSNR are not reported.
+
+## 5. Implementation: BIST designs, ECP5 bitstreams, Versal RTL and HLS flows
+
+[`impl/`](impl/README.md) wraps each core, in the configuration of its testbench, in a **built-in self-test design** that replays its golden transactions from on-chip ROM, checks the four outputs of every transaction under back-pressure and folds them into a CRC-32, and reports `done`, `pass`, the CRC and the cycle count. The same module runs at RTL, as the synthesized ECP5 netlist (cycle for cycle the same), on a ULX3S board (LEDs and a UART line), and on a Versal VE2302 behind AXI4-Lite registers; an HLS C++ version of the cores ([`impl/hls/cores.h`](impl/hls/cores.h)) runs in the same BIST for the HLS flow.
+
+![The RTL and HLS flows with their checkpoints](figures/impl/flows.png)
+
+![Verification evidence of the six cores](figures/impl/evidence.png)
+
+| core | transactions | RTL cycles | ECP5 logic cells | Fmax after routing (25 MHz constraint) |
+|---|---:|---:|---:|---:|
+| A_notch | 104 | 1,128 | 2,478 (3.0 %) | 58.4 MHz |
+| B_bias | 56 | 336 | 1,884 (2.3 %) | 68.9 MHz |
+| C_periodic | 384 | 5,721 | 2,828 (3.4 %) | 53.3 MHz |
+| D_self_tuning | 40 | 2,008 | 2,530 (3.0 %) | 43.8 MHz |
+| E_line_enhancer | 144 | 16,241 | 3,320 (4.0 %) | 41.2 MHz |
+| F_reference | 210 | 1,873 | 2,593 (3.1 %) | 54.2 MHz |
+
+Logic cells and frequencies are those of nextpnr-ecp5 for the whole BIST design on the LFE5U-85F (core, ROMs, checker, UART), from [`impl/ecp5/bitstreams/manifest.json`](impl/ecp5/bitstreams/manifest.json); every other value, and the SHA-256 of every checkpoint and bitstream, is in [`impl/RESULTS.md`](impl/RESULTS.md). The Vivado and Vitis HLS flows for the Versal are scripted ([`impl/versal/run.sh`](impl/versal/run.sh)); their wrappers are simulated over AXI4-Lite in Icarus Verilog.

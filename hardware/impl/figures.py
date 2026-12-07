@@ -14,6 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
+from matplotlib.ticker import MaxNLocator
 
 from figstyle import (HwDiagram, INK, INK2, MUTED, GRID, BLUE, ORANGE, AQUA, VIOLET, RED, YELLOW, MAGENTA, GREEN,
                       NEUTRAL, BLUE_LIGHT, ORANGE_LIGHT, AQUA_LIGHT, clean_axes, setup)
@@ -442,7 +443,7 @@ def ecp5_resources():
     colors = [SCEN_COLOR[c["name"][0]] for c in cs]
     cell = lambda c, k: flow[c["name"]]["steps"]["synth"]["cells"].get(k, 0)        # noqa: E731
     panels = [("LUT4", "LUT4 (logic and ROM)"), ("TRELLIS_FF", "flip-flops (TRELLIS_FF)"),
-              ("TRELLIS_DPR16X4", "LUT RAM (TRELLIS_DPR16X4)"), ("MULT18X18D", "multipliers (MULT18X18D)")]
+              ("CCU2C", "carry cells (CCU2C, two adder bits each)"), ("MULT18X18D", "multipliers (MULT18X18D)")]
     have_fmax = any(_fmax(man.get(c["name"]))[0] for c in cs)
     rows = 3 if have_fmax else 2
     fig, axs = plt.subplots(rows, 2, figsize=(14.6, 2.9 * rows + 0.6), squeeze=False)
@@ -456,20 +457,19 @@ def ecp5_resources():
         ax.set_xticklabels(names, rotation=0, fontsize=7.6)
         ax.set_title(title, loc="left", fontsize=9.2, color=INK)
         ax.set_ylim(0, max(v.max() * 1.28, 1))
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         clean_axes(ax)
     if have_fmax:
         ax = axs[2, 0]
         a = [(_fmax(man.get(c["name"]))[0] or 0) for c in cs]
         ax.bar(x, a, color=colors, width=0.72, edgecolor="white", linewidth=0.6)
-        ax.axhline(25, color=INK, lw=1.2, ls="--")
-        ax.text(len(cs) - 0.5, 26, "constraint: 25 MHz (board oscillator)", ha="right", va="bottom", fontsize=7.4,
-                color=INK)
+        ax.axhline(25, color=INK, lw=1.2, ls="--", zorder=3)
         for xi, vi in zip(x, a):
             ax.text(xi, vi, f"{vi:.1f}", ha="center", va="bottom", fontsize=6.3, color=INK2, rotation=90)
         ax.set_xticks(x)
         ax.set_xticklabels(names, rotation=0, fontsize=7.6)
-        ax.set_title("maximum frequency after place and route (nextpnr-ecp5), MHz", loc="left", fontsize=9.2,
-                     color=INK)
+        ax.set_title("maximum frequency after place and route (nextpnr-ecp5), MHz; dashed: the 25 MHz constraint",
+                     loc="left", fontsize=9.2, color=INK)
         ax.set_ylim(0, max(a) * 1.25)
         clean_axes(ax)
         ax = axs[2, 1]
@@ -488,12 +488,12 @@ def ecp5_resources():
         ax.set_ylim(0, max(max(u) * 1.3, 1))
         clean_axes(ax)
     from matplotlib.patches import Patch
-    fig.legend(handles=[Patch(color=SCEN_COLOR[k], label=f"scenario {k}") for k in "ABCDEF"], loc="upper right",
-               ncol=6, fontsize=8, bbox_to_anchor=(0.99, 1.0))
+    fig.legend(handles=[Patch(color=SCEN_COLOR[k], label=f"scenario {k}") for k in "ABCDEF"], loc="upper left",
+               ncol=6, fontsize=8, bbox_to_anchor=(0.005, 0.968))
     fig.suptitle("The BIST designs of the six cores on the ECP5: Yosys cell counts of the synthesis checkpoints"
                  + (" and the place-and-route results" if have_fmax else ""), x=0.01, ha="left", fontsize=11.5,
-                 fontweight="bold", color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.965))
+                 fontweight="bold", color=INK, y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     save_fig(fig, "ecp5_resources.png")
 
 
